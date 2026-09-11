@@ -1,6 +1,8 @@
 from django.db import models
 from django.conf import settings
 from django.db.models import Count
+
+
 class Post(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -17,11 +19,18 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-
-    group = models.ForeignKey("groups.Group",on_delete=models.CASCADE, null=True, blank=True, related_name='posts', verbose_name='Группа')
+    # если пост написан в группе храним ссылку на неё
+    group = models.ForeignKey(
+        "groups.Group",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='posts',
+        verbose_name='Группа'
+    )
 
     class Meta:
-        ordering = ['-created_at'] 
+        ordering = ['-created_at']
         verbose_name = 'Публикация'
         verbose_name_plural = 'Публикации'
 
@@ -37,6 +46,7 @@ class Post(models.Model):
         return self.comments.count()
 
     def is_liked_by(self, user):
+        # неавторизованный не может лайкать
         if not user.is_authenticated:
             return False
         return self.likes.filter(user=user).exists()
@@ -57,6 +67,7 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # комментарии идут от старых к новым
         ordering = ['created_at']
         verbose_name = 'Комментарий'
         verbose_name_plural = 'Комментарии'
@@ -79,6 +90,7 @@ class Like(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # один юзер один лайк на один пост
         unique_together = ('post', 'user')
         verbose_name = 'Лайк'
         verbose_name_plural = 'Лайки'

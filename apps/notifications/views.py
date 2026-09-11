@@ -14,6 +14,7 @@ class NotificationListView(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
+        # только уведомления для текущего юзера
         return Notification.objects.filter(recipient=self.request.user).select_related(
             'sender', 'post', 'group'
         ).order_by('-created_at')
@@ -23,6 +24,7 @@ class NotificationListView(LoginRequiredMixin, ListView):
         context['unread_count'] = Notification.objects.filter(
             recipient=self.request.user, is_read=False
         ).count()
+        # помечаем все как прочитанные при открытии страницы
         Notification.objects.filter(
             recipient=self.request.user, is_read=False
         ).update(is_read=True)
@@ -34,6 +36,7 @@ class MarkAllReadView(LoginRequiredMixin, View):
         Notification.objects.filter(
             recipient=request.user, is_read=False
         ).update(is_read=True)
+        # если запрос от axios возвращаем json иначе редирект
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({'status': 'ok'})
         return redirect('notification_list')

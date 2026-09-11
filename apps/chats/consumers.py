@@ -13,6 +13,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_group_name = f'chat_{self.room_id}'
         self.user = self.scope['user']
 
+        # анонимам запрещаем подключаться
         if not self.user.is_authenticated:
             await self.close()
             return
@@ -24,6 +25,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.accept()
 
     async def disconnect(self, close_code):
+        # убираем из группы когда вкладка закрыта
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.channel_name
@@ -33,13 +35,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
         data = json.loads(text_data)
         message_text = data.get('message', '').strip()
 
+        # пустые сообщения игнорируем
         if not message_text:
             return
 
-        # Сохраняем сообщение в БД
+        # сохраняем в бд через синхронный враппер
         msg = await self.save_message(message_text)
 
-        # 1. Рассылаем сообщение участникам открытого чата
+        # рассылаем всем в комнате чтобы сообщение появилось у всех сразу
         await self.channel_layer.group_send(
             self.room_group_name,
             {
@@ -53,7 +56,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             }
         )
 
-        # 2. Отправляем всплывающее push-уведомление собеседнику(ам) на любой странице
+        # отправляем всплывашку тем кто в другой вкладке или на другой странице
         recipient_ids = await self.get_recipients_ids()
         for recipient_id in recipient_ids:
             await self.channel_layer.group_send(
@@ -69,10 +72,12 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
 
     async def chat_message(self, event):
+        # пересылаем событие в вебсокет клиента
         await self.send(text_data=json.dumps(event))
 
     @database_sync_to_async
     def save_message(self, message_text):
+        # нужен синхронный враппер тк django orm синхронный
         room = ChatRoom.objects.get(id=self.room_id)
         return ChatMessage.objects.create(
             room=room,
@@ -82,5 +87,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def get_recipients_ids(self):
+        # берем всех участников кроме отправителя
         room = ChatRoom.objects.get(id=self.room_id)
         return list(room.participants.exclude(id=self.user.id).values_list('id', flat=True))

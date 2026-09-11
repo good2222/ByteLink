@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 
+# все возможные типы уведомлений в системе
 NOTIFICATION_TYPES = (
     ('like',           'Лайк'),
     ('comment',        'Комментарий'),
@@ -30,6 +31,7 @@ class Notification(models.Model):
         choices=NOTIFICATION_TYPES,
         verbose_name='Тип уведомления'
     )
+    # пост и группа опциональны зависит от типа уведомления
     post = models.ForeignKey(
         'posts.Post',
         on_delete=models.CASCADE,
@@ -59,6 +61,7 @@ class Notification(models.Model):
 
     @property
     def get_icon(self):
+        # иконка для каждого типа уведомления из bootstrap icons
         icons = {
             'like': 'bi-heart-fill text-danger',
             'comment': 'bi-chat-dots-fill text-info',
@@ -70,6 +73,7 @@ class Notification(models.Model):
 
     @property
     def get_text(self):
+        # текст зависит от текущего языка сайта
         from django.utils.translation import get_language
         lang = get_language() or 'uk'
         if lang == 'ru':
@@ -89,4 +93,4 @@ class Notification(models.Model):
                 'friend_accept': 'прийняв(ла) вашу заявку до друзів.',
                 'group_invite': f'запрошує вас до групи "{self.group.title if self.group else ""}".',
             }
-            return texts.get(self.notification_type, 'нове сповіщення.')
+            return texts.get(self.notification_type, 'нове сповіщення.')

@@ -12,7 +12,7 @@ from apps.notifications.models import Notification
 
 
 def send_notification_ws(recipient, sender, message, post=None, notif_type='like'):
-    """Отправляет push-уведомление через WebSockets в реальном времени."""
+    # шлем пуш через вебсокет если channel layer доступен
     channel_layer = get_channel_layer()
     if channel_layer:
         async_to_sync(channel_layer.group_send)(
@@ -34,12 +34,14 @@ class PostCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.author = self.request.user
+        # если пост создается из страницы группы привязываем его к ней
         group_id = self.request.POST.get('group_id')
         if group_id:
             form.instance.group_id = group_id
         return super().form_valid(form)
 
     def get_success_url(self):
+        # возвращаем туда откуда пришли
         return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
 
 
@@ -48,6 +50,7 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def test_func(self):
         post = self.get_object()
+        # удалять может только автор или admin сайта
         return self.request.user == post.author or self.request.user.is_site_admin
 
     def get_success_url(self):
@@ -60,8 +63,10 @@ class LikeToggleView(LoginRequiredMixin, View):
         like, created = Like.objects.get_or_create(post=post, user=request.user)
 
         if not created:
+            # лайк уже был убираем его
             like.delete()
             liked = False
+            # удаляем уведомление о лайке если оно было
             Notification.objects.filter(
                 recipient=post.author,
                 sender=request.user,
@@ -70,6 +75,7 @@ class LikeToggleView(LoginRequiredMixin, View):
             ).delete()
         else:
             liked = True
+            # себе уведомление не отправляем
             if post.author != request.user:
                 Notification.objects.get_or_create(
                     recipient=post.author,
@@ -85,6 +91,7 @@ class LikeToggleView(LoginRequiredMixin, View):
                     notif_type='like'
                 )
 
+        # если запрос через axios возвращаем json иначе редирект
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({
                 'liked': liked,
@@ -104,6 +111,7 @@ class CommentCreateView(LoginRequiredMixin, CreateView):
         form.instance.author = self.request.user
         response = super().form_valid(form)
 
+        # уведомляем автора поста о новом комментарии
         if post.author != self.request.user:
             Notification.objects.create(
                 recipient=post.author,
@@ -130,6 +138,7 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def test_func(self):
         comment = self.get_object()
+        # удалять может автор коммента автор поста или admin
         return (
             self.request.user == comment.author or
             self.request.user == comment.post.author or

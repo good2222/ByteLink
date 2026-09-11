@@ -6,10 +6,12 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.user = self.scope['user']
 
+        # анонимам закрываем соединение сразу
         if not self.user.is_authenticated:
             await self.close()
             return
 
+        # каждый юзер в своей персональной группе по id
         self.user_group_name = f'user_{self.user.id}'
 
         await self.channel_layer.group_add(
@@ -26,4 +28,5 @@ class NotificationConsumer(AsyncWebsocketConsumer):
             )
 
     async def new_message_notification(self, event):
+        # получили событие от другого консьюмера пересылаем на фронт
         await self.send(text_data=json.dumps(event))

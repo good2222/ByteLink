@@ -20,6 +20,7 @@ class GroupListView(ListView):
         queryset = super().get_queryset()
         query = self.request.GET.get('q', '').strip()
         if query:
+            # поиск по названию и описанию группы
             queryset = queryset.filter(
                 Q(title__icontains=query) | Q(description__icontains=query)
             )
@@ -29,7 +30,7 @@ class GroupListView(ListView):
         context = super().get_context_data(**kwargs)
         context['query'] = self.request.GET.get('q', '').strip()
         if self.request.user.is_authenticated:
-            # Мои группы (где я состою)
+            # группы где текущий юзер состоит для боковой панели
             context['my_groups'] = Group.objects.filter(memberships__user=self.request.user)
         return context
 
@@ -42,7 +43,7 @@ class GroupCreateView(LoginRequiredMixin, CreateView):
     def form_valid(self, form):
         form.instance.creator = self.request.user
         response = super().form_valid(form)
-        # Автоматически делаем создателя админом группы
+        # создатель сразу получает роль admin в своей группе
         GroupMembership.objects.create(group=self.object, user=self.request.user, role='admin')
         return response
 
@@ -60,11 +61,10 @@ class GroupDetailView(DetailView):
         group = self.get_object()
         user = self.request.user
 
-        # Формы постов и комментариев
         context['post_form'] = PostForm()
         context['comment_form'] = CommentForm()
 
-        # Посты группы
+        # посты группы с аннотацией лайков для сортировки
         group_posts = (
             group.posts
             .select_related('author')
@@ -78,7 +78,7 @@ class GroupDetailView(DetailView):
 
         context['posts'] = group_posts
 
-        # Все участники группы
+        # все участники с их ролями
         memberships = group.memberships.select_related('user').all()
         context['memberships'] = memberships
 
@@ -93,6 +93,7 @@ class GroupDetailView(DetailView):
 
         context['is_member'] = is_member
         context['user_role'] = user_role
+        # admin и moderator могут редактировать группу
         context['is_group_admin'] = user_role in ['admin', 'moderator'] or group.creator == user
         return context
 
@@ -103,7 +104,7 @@ class GroupJoinToggleView(LoginRequiredMixin, View):
         membership = GroupMembership.objects.filter(user=request.user, group=group).first()
 
         if membership:
-            # Создатель группы не может случайно её покинуть таким образом
+            # создатель не может уйти через эту кнопку
             if group.creator != request.user:
                 membership.delete()
         else:
@@ -125,6 +126,7 @@ class GroupEditView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         group = self.get_object()
         user = self.request.user
         membership = group.memberships.filter(user=user).first()
+        # редактировать может создатель модератор admin или superuser
         return group.creator == user or (membership and membership.role in ['admin', 'moderator']) or user.is_site_admin
 
     def get_success_url(self):
@@ -138,4 +140,5 @@ class GroupDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def test_func(self):
         group = self.get_object()
         user = self.request.user
+        # удалять может только создатель или admin сайта
         return group.creator == user or user.is_site_admin

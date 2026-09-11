@@ -29,6 +29,7 @@ class Group(models.Model):
 
     @property
     def get_avatar_url(self):
+        # проверяем что файл реально на диске есть
         if self.avatar and hasattr(self.avatar, 'url'):
             try:
                 if self.avatar.storage.exists(self.avatar.name):
@@ -40,6 +41,7 @@ class Group(models.Model):
 
     @property
     def get_cover_url(self):
+        # то же самое для обложки группы
         if self.cover_image and hasattr(self.cover_image, 'url'):
             try:
                 if self.cover_image.storage.exists(self.cover_image.name):
@@ -59,10 +61,12 @@ class GroupMembership(models.Model):
 
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='memberships')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='group_memberships')
+    # роль определяет что может делать участник в группе
     role = models.CharField(max_length=50, choices=ROLE_CHOICES, default='member')
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # юзер может быть в одной группе только один раз
         unique_together = ('group', 'user')
         verbose_name = 'Участник группы'
         verbose_name_plural = 'Участники групп'

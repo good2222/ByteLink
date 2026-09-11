@@ -1,12 +1,14 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
+# кастомная модель пользователя вместо дефолтной django
 class CustomUser(AbstractUser):
     ROLE_CHOICES = (
         ('user', 'Пользователь'),
         ('admin', 'Администратор'),
     )
     
+    # роль нужна чтобы разделять обычных юзеров и админов
     role = models.CharField(
         max_length=10, 
         choices=ROLE_CHOICES, 
@@ -18,6 +20,7 @@ class CustomUser(AbstractUser):
         blank=True, 
         verbose_name='О себе'
     )
+    # короткий статус типа "занят" или просто текст
     status_message = models.CharField(
         max_length=150, 
         blank=True, 
@@ -57,21 +60,25 @@ class CustomUser(AbstractUser):
 
     @property
     def is_site_admin(self):
+        # суперюзер тоже считается админом сайта
         return self.role == 'admin' or self.is_superuser
 
     @property
     def get_avatar_url(self):
+        # проверяем что файл реально существует на диске
         if self.avatar and hasattr(self.avatar, 'url'):
             try:
                 if self.avatar.storage.exists(self.avatar.name):
                     return self.avatar.url
             except Exception:
                 pass
+        # если файла нет возвращаем дефолтную картинку
         from django.templatetags.static import static
         return static('images/default-avatar.png')
 
     @property
     def get_cover_url(self):
+        # аналогично с обложкой профиля
         if self.cover_image and hasattr(self.cover_image, 'url'):
             try:
                 if self.cover_image.storage.exists(self.cover_image.name):
@@ -82,18 +89,19 @@ class CustomUser(AbstractUser):
         return static('images/default-cover.png')
 
     def get_friends(self):
-        """Возвращает QuerySet всех подтверждённых друзей."""
+        # берем все принятые заявки где этот юзер с любой стороны
         accepted = FriendRequest.objects.filter(
             models.Q(from_user=self) | models.Q(to_user=self),
             status='accepted'
         )
         friend_ids = []
         for req in accepted:
+            # берем id того кто с другой стороны заявки
             friend_ids.append(req.to_user_id if req.from_user_id == self.pk else req.from_user_id)
         return CustomUser.objects.filter(pk__in=friend_ids)
 
     def get_pending_received_count(self):
-        """Количество входящих заявок в друзья (для бейджа в навбаре)."""
+        # считаем входящие заявки для бейджика в навбаре
         return FriendRequest.objects.filter(to_user=self, status='pending').count()
 
     def __str__(self):
@@ -128,6 +136,7 @@ class FriendRequest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # один юзер не может отправить заявку одному и тому же дважды
         unique_together = ('from_user', 'to_user')
         verbose_name = 'Заявка в друзья'
         verbose_name_plural = 'Заявки в друзья'

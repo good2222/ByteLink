@@ -1,15 +1,12 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import redirect, get_object_or_404
 from django.views import View
 from django.views.generic import ListView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import get_user_model
-
-from .models import ChatRoom, ChatMessage
-
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
-from django.shortcuts import get_object_or_404
-from apps.chats.models import ChatRoom
+
+from .models import ChatRoom
 from .serializers import MessageSerializer
 
 

@@ -222,8 +222,10 @@
         // Показываем всплывающий тост с данными о новом сообщении
         showToast(data);
 
-        // Добавляем красную мигающую точку на кнопку "Сообщения" в навбаре
-        addNavBadge();
+        // Добавляем красную мигающую точку только для новых сообщений в чате
+        if (data.room_id) {
+            addNavBadge();
+        }
     };
 
     // -----------------------------------------------------------------
@@ -239,15 +241,36 @@
         const toast = document.createElement('div');
         toast.className = 'msg-toast';
 
-        // Заполняем тост HTML-контентом
-        toast.innerHTML = `
-            <img src="${data.sender_avatar}" alt="${data.sender_username}">
-            <div style="flex: 1; min-width: 0;">
-                <div class="toast-sender">${data.sender_username}</div>
-                <div class="toast-text">${data.message}</div>
-            </div>
-            <i class="bi bi-chat-right-text-fill toast-icon"></i>
-        `;
+        // Безопасно собираем DOM-элементы через textContent (защита от XSS)
+        const avatar = document.createElement('img');
+        const avatarSrc = typeof data.sender_avatar === 'string' &&
+            (data.sender_avatar.startsWith('/') || data.sender_avatar.startsWith('https://') || data.sender_avatar.startsWith('http://'))
+            ? data.sender_avatar
+            : '';
+        avatar.src = avatarSrc;
+        avatar.alt = data.sender_username || '';
+
+        const body = document.createElement('div');
+        body.style.flex = '1';
+        body.style.minWidth = '0';
+
+        const senderEl = document.createElement('div');
+        senderEl.className = 'toast-sender';
+        senderEl.textContent = data.sender_username || '';
+
+        const textEl = document.createElement('div');
+        textEl.className = 'toast-text';
+        textEl.textContent = data.message || '';
+
+        body.appendChild(senderEl);
+        body.appendChild(textEl);
+
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-chat-right-text-fill toast-icon';
+
+        toast.appendChild(avatar);
+        toast.appendChild(body);
+        toast.appendChild(icon);
 
         // По клику на тост — переходим в чат, пост или уведомления
         toast.addEventListener('click', function () {

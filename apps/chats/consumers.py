@@ -13,35 +13,52 @@ class ChatConsumer(AsyncWebsocketConsumer):
         self.room_id = self.scope['url_route']['kwargs']['room_id']
         self.room_group_name = f'chat_{self.room_id}'
         self.user = self.scope['user']
+        self.joined_group = False
 
-        # анонимам запрещаем подключаться
-        if not self.user.is_authenticated:
-            await self.close()
+        # анонимам и посторонним пользователям запрещаем подключаться к чужой комнате
+        if not self.user.is_authenticated or not await self.is_room_participant():
+            await self.close(code=4003)
             return
 
         await self.channel_layer.group_add(
             self.room_group_name,
             self.channel_name
         )
+        self.joined_group = True
         await self.accept()
 
     async def disconnect(self, close_code):
-        # убираем из группы когда вкладка закрыта
-        await self.channel_layer.group_discard(
-            self.room_group_name,
-            self.channel_name
-        )
+        # убираем из группы только если реально входили в неё
+        if getattr(self, 'joined_group', False):
+            await self.channel_layer.group_discard(
+                self.room_group_name,
+                self.channel_name
+            )
 
     async def receive(self, text_data):
-        data = json.loads(text_data)
-        message_text = data.get('message', '').strip()
+        if not getattr(self, 'joined_group', False):
+            return
+
+        try:
+            data = json.loads(text_data)
+        except (TypeError, ValueError):
+            return
+
+        if not isinstance(data, dict):
+            return
+
+        raw_message = data.get('message', '')
+        message_text = raw_message.strip() if isinstance(raw_message, str) else ''
 
         # пустые сообщения игнорируем
         if not message_text:
             return
 
-        # сохраняем в бд через синхронный враппер
+        # сохраняем в бд через синхронный враппер (с повторной проверкой участия)
         msg = await self.save_message(message_text)
+        if msg is None:
+            await self.close(code=4003)
+            return
 
         # рассылаем всем в комнате чтобы сообщение появилось у всех сразу
         await self.channel_layer.group_send(
@@ -77,9 +94,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps(event))
 
     @database_sync_to_async
+    def is_room_participant(self):
+        return ChatRoom.objects.filter(id=self.room_id, participants=self.user).exists()
+
+    @database_sync_to_async
     def save_message(self, message_text):
         # нужен синхронный враппер тк django orm синхронный
-        room = ChatRoom.objects.get(id=self.room_id)
+        room = ChatRoom.objects.filter(id=self.room_id, participants=self.user).first()
+        if room is None:
+            return None
         return ChatMessage.objects.create(
             room=room,
             sender=self.user,
@@ -89,5 +112,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def get_recipients_ids(self):
         # берем всех участников кроме отправителя
-        room = ChatRoom.objects.get(id=self.room_id)
+        room = ChatRoom.objects.filter(id=self.room_id).first()
+        if room is None:
+            return []
         return list(room.participants.exclude(id=self.user.id).values_list('id', flat=True))

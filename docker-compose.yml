@@ -6,10 +6,10 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DEBUG=True
-      - SECRET_KEY=django-insecure-docker-key-bytelink-2026
-      - ALLOWED_HOSTS=*
-      - DB_ENGINE=sqlite
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - DB_ENGINE=${DB_ENGINE:-sqlite}
     volumes:
       - ./media:/app/media
       - ./db.sqlite3:/app/db.sqlite3

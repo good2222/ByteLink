@@ -1,14 +1,40 @@
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import CreateView, UpdateView, DeleteView, View
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import JsonResponse
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
 from .models import Post, Comment, Like
 from .forms import PostForm, CommentForm
+from apps.groups.models import Group, GroupMembership
 from apps.notifications.models import Notification
+
+
+def _safe_redirect_url(request, fallback='home'):
+    referer = request.META.get('HTTP_REFERER')
+    if referer and url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return referer
+    return str(reverse_lazy(fallback))
+
+
+def _is_group_moderator(user, group):
+    if not group or not user.is_authenticated:
+        return False
+    if group.creator_id == user.id:
+        return True
+    return GroupMembership.objects.filter(
+        group=group,
+        user=user,
+        role__in=('admin', 'moderator'),
+    ).exists()
 
 
 # Функция отправки WebSocket-уведомлений пользователю в реальном времени
@@ -36,15 +62,22 @@ class PostCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.author = self.request.user
-        # если пост создается из страницы группы привязываем его к ней
+        # если пост создается из страницы группы привязываем его к ней только для участников
         group_id = self.request.POST.get('group_id')
         if group_id:
-            form.instance.group_id = group_id
+            try:
+                group_pk = int(group_id)
+            except (TypeError, ValueError):
+                raise PermissionDenied("Некорректный идентификатор группы.")
+            group = get_object_or_404(Group, pk=group_pk)
+            if not GroupMembership.objects.filter(group=group, user=self.request.user).exists():
+                raise PermissionDenied("Публиковать посты в группе могут только её участники.")
+            form.instance.group = group
         return super().form_valid(form)
 
     def get_success_url(self):
         # возвращаем туда откуда пришли
-        return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
+        return _safe_redirect_url(self.request, 'home')
 
 
 # Представление редактирования поста: позволяет автору изменить текст или фото публикации
@@ -68,11 +101,15 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def test_func(self):
         post = self.get_object()
-        # удалять может только автор или admin сайта
-        return self.request.user == post.author or self.request.user.is_site_admin
+        # удалять может автор, admin сайта или модератор/админ группы
+        return (
+            self.request.user == post.author
+            or self.request.user.is_site_admin
+            or _is_group_moderator(self.request.user, post.group)
+        )
 
     def get_success_url(self):
-        return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
+        return _safe_redirect_url(self.request, 'home')
 
 
 # Представление переключения лайка: ставит или снимает отметку "Мне нравится" и возвращает JSON
@@ -117,7 +154,7 @@ class LikeToggleView(LoginRequiredMixin, View):
                 'count': post.likes.count()
             })
 
-        return redirect(request.META.get('HTTP_REFERER', 'home'))
+        return redirect(_safe_redirect_url(request, 'home'))
 
 
 # Представление добавления комментария: сохраняет комментарий к указанному посту
@@ -150,7 +187,7 @@ class CommentCreateView(LoginRequiredMixin, CreateView):
         return response
 
     def get_success_url(self):
-        return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
+        return _safe_redirect_url(self.request, 'home')
 
 
 # Представление удаления комментария: проверяет права и удаляет выбранный комментарий
@@ -159,12 +196,13 @@ class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def test_func(self):
         comment = self.get_object()
-        # удалять может автор коммента автор поста или admin
+        # удалять может автор коммента, автор поста, модератор группы или admin
         return (
             self.request.user == comment.author or
             self.request.user == comment.post.author or
-            self.request.user.is_site_admin
+            self.request.user.is_site_admin or
+            _is_group_moderator(self.request.user, comment.post.group)
         )
 
     def get_success_url(self):
-        return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
+        return _safe_redirect_url(self.request, 'home')

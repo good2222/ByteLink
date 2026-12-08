@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import CustomUser, FriendRequest
 
+# Админ-панель пользователей: расширяет UserAdmin дополнительными полями профиля и ролями
 class CustomUserAdmin(UserAdmin):
     model = CustomUser
     list_display = ['username', 'email', 'role', 'is_staff', 'is_superuser']
@@ -17,6 +18,7 @@ class CustomUserAdmin(UserAdmin):
         }),
     )
 
+# Админ-панель заявок в друзья: позволяет отслеживать и фильтровать запросы на добавление в друзья
 @admin.register(FriendRequest)
 class FriendRequestAdmin(admin.ModelAdmin):
     list_display = ['from_user', 'to_user', 'status', 'created_at']

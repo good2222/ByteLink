@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import CustomUser
 
+# Форма регистрации нового пользователя: валидирует username, email и пароли
 class CustomUserCreationForm(UserCreationForm):
     email = forms.EmailField(required=True, label="Email")
 
@@ -22,11 +23,13 @@ class CustomUserCreationForm(UserCreationForm):
             user.save()
         return user
 
+# Форма редактирования пользователя в админке: позволяет изменять данные профиля и роли
 class CustomUserChangeForm(UserChangeForm):
     class Meta:
         model = CustomUser
         fields = ('username', 'email', 'role', 'bio', 'status_message', 'avatar', 'cover_image', 'birth_date', 'location', 'website')
 
+# Форма редактирования профиля: позволяет пользователю обновлять свои личные данные, статус и фото
 class UserProfileForm(forms.ModelForm):
     class Meta:
         model = CustomUser

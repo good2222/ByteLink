@@ -5,6 +5,7 @@ from .models import Post, Comment, Like
 
 User = get_user_model()
 
+# Модульные тесты публикаций: создание постов, валидация и удаление
 class PostTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(

@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+# Модульные тесты для кастомной модели пользователя и создания первого администратора
 class CustomUserTests(TestCase):
     def test_create_user(self):
         user = User.objects.create_user(
@@ -35,6 +36,7 @@ class CustomUserTests(TestCase):
         self.assertEqual(user.role, 'admin')
         self.assertTrue(user.is_site_admin)
 
+# Интеграционные тесты представлений пользователей: профиль, поиск, список друзей
 class UserViewsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(

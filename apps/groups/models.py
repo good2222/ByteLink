@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 
 
+# Модель группы (сообщества): хранит данные о создателе, названии, описании и обложке
 class Group(models.Model):
     title = models.CharField(max_length=200, verbose_name='Название группы')
     description = models.TextField(verbose_name='Описание группы')
@@ -52,6 +53,7 @@ class Group(models.Model):
         return static('images/default-cover.png')
 
 
+# Модель членства в группе: связывает пользователя с сообществом и фиксирует дату вступления
 class GroupMembership(models.Model):
     ROLE_CHOICES = [
         ('member', 'Участник'),

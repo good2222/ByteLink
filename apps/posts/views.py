@@ -1,5 +1,5 @@
 from django.shortcuts import get_object_or_404, redirect
-from django.views.generic import CreateView, DeleteView, View
+from django.views.generic import CreateView, UpdateView, DeleteView, View
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.urls import reverse_lazy
 from django.http import JsonResponse
@@ -11,6 +11,7 @@ from .forms import PostForm, CommentForm
 from apps.notifications.models import Notification
 
 
+# Функция отправки WebSocket-уведомлений пользователю в реальном времени
 def send_notification_ws(recipient, sender, message, post=None, notif_type='like'):
     # шлем пуш через вебсокет если channel layer доступен
     channel_layer = get_channel_layer()
@@ -27,6 +28,7 @@ def send_notification_ws(recipient, sender, message, post=None, notif_type='like
         )
 
 
+# Представление создания поста: обрабатывает публикацию записи в общей ленте или группе
 class PostCreateView(LoginRequiredMixin, CreateView):
     model = Post
     form_class = PostForm
@@ -45,6 +47,22 @@ class PostCreateView(LoginRequiredMixin, CreateView):
         return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
 
 
+# Представление редактирования поста: позволяет автору изменить текст или фото публикации
+class PostUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Post
+    form_class = PostForm
+    template_name = 'posts/post_edit.html'
+
+    def test_func(self):
+        post = self.get_object()
+        # редактировать пост может только его непосредственный автор
+        return self.request.user == post.author
+
+    def get_success_url(self):
+        return reverse_lazy('home')
+
+
+# Представление удаления поста: позволяет автору или администратору удалить публикацию
 class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Post
 
@@ -57,6 +75,7 @@ class PostDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
 
 
+# Представление переключения лайка: ставит или снимает отметку "Мне нравится" и возвращает JSON
 class LikeToggleView(LoginRequiredMixin, View):
     def post(self, request, pk):
         post = get_object_or_404(Post, pk=pk)
@@ -101,6 +120,7 @@ class LikeToggleView(LoginRequiredMixin, View):
         return redirect(request.META.get('HTTP_REFERER', 'home'))
 
 
+# Представление добавления комментария: сохраняет комментарий к указанному посту
 class CommentCreateView(LoginRequiredMixin, CreateView):
     model = Comment
     form_class = CommentForm
@@ -133,6 +153,7 @@ class CommentCreateView(LoginRequiredMixin, CreateView):
         return self.request.META.get('HTTP_REFERER', reverse_lazy('home'))
 
 
+# Представление удаления комментария: проверяет права и удаляет выбранный комментарий
 class CommentDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Comment
 

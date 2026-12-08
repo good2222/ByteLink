@@ -16,7 +16,7 @@ from .serializers import MessageSerializer
 User = get_user_model()
 
 
-# список всех моих диалогов
+# Представление списка чатов: отображает все активные диалоги текущего пользователя
 class ChatListView(LoginRequiredMixin, ListView):
     model = ChatRoom
     template_name = 'chats/chat_list.html'
@@ -34,7 +34,7 @@ class ChatListView(LoginRequiredMixin, ListView):
         return context
 
 
-# создать чат или открыть существующий с этим пользователем
+# Представление создания/открытия чата: находит существующий диалог с пользователем или создает новый
 class StartChatView(LoginRequiredMixin, View):
     def get(self, request, username):
         other_user = get_object_or_404(User, username=username)
@@ -52,7 +52,7 @@ class StartChatView(LoginRequiredMixin, View):
         return redirect('chat_detail', pk=chat_room.pk)
 
 
-# страница самого чата со всеми сообщениями
+# Представление детальной страницы чата: отображает историю сообщений и форму отправки
 class ChatDetailView(LoginRequiredMixin, DetailView):
     model = ChatRoom
     template_name = 'chats/chat_detail.html'
@@ -73,7 +73,7 @@ class ChatDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-# REST API для получения сообщений конкретного чата
+# API получения сообщений: возвращает пагинированную историю переписки в формате JSON
 class ChatMessageListAPIView(ListAPIView):
     serializer_class = MessageSerializer
     permission_classes = [IsAuthenticated]

@@ -11,6 +11,7 @@ NOTIFICATION_TYPES = (
 )
 
 
+# Модель уведомления: хранит данные о событии (лайк, коммент, заявка), получателе и статусе прочтения
 class Notification(models.Model):
     NOTIFICATION_TYPES = NOTIFICATION_TYPES
 

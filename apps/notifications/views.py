@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from .models import Notification
 
 
+# Представление списка уведомлений: отображает все входящие уведомления текущего пользователя
 class NotificationListView(LoginRequiredMixin, ListView):
     model = Notification
     template_name = 'notifications/notification_list.html'
@@ -31,6 +32,7 @@ class NotificationListView(LoginRequiredMixin, ListView):
         return context
 
 
+# Представление отметки всех уведомлений прочитанными: обновляет статусы непрочитанных записей
 class MarkAllReadView(LoginRequiredMixin, View):
     def post(self, request):
         Notification.objects.filter(

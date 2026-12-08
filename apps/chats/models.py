@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 
 
+# Модель комнаты чата: объединяет участников диалога для личной переписки
 class ChatRoom(models.Model):
     # участники чата храним через many-to-many
     participants = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='chat_rooms')
@@ -19,6 +20,7 @@ class ChatRoom(models.Model):
         return f"Чат #{self.id}"
 
 
+# Модель сообщения чата: хранит текст, автора, статус прочтения и время отправки
 class ChatMessage(models.Model):
     room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name='messages')
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sent_messages')

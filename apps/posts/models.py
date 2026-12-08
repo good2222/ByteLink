@@ -3,6 +3,7 @@ from django.conf import settings
 from django.db.models import Count
 
 
+# Модель публикации: хранит автора, текст, изображение, группу и дату создания
 class Post(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -52,6 +53,7 @@ class Post(models.Model):
         return self.likes.filter(user=user).exists()
 
 
+# Модель комментария: связывает текст комментария с постом и автором
 class Comment(models.Model):
     post = models.ForeignKey(
         Post,
@@ -76,6 +78,7 @@ class Comment(models.Model):
         return f'Комментарий {self.author.username} к посту #{self.post.id}'
 
 
+# Модель лайка: фиксирует факт отметки "Мне нравится" пользователем к публикации
 class Like(models.Model):
     post = models.ForeignKey(
         Post,

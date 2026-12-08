@@ -2,6 +2,7 @@ from django import forms
 from .models import Group
 
 
+# Форма создания и редактирования группы: валидирует название, описание и обложку
 class GroupForm(forms.ModelForm):
     class Meta:
         model = Group

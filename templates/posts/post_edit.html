@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.edit_post|default:t.edit }} — ByteLink{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+<div class="col-lg-6 col-md-8 col-12">
+
+    <div class="glass p-4 fade-up">
+        <h4 class="mb-4" style="font-family:var(--font-alt);">
+            <i class="bi bi-pencil-square me-2" style="color:var(--accent-2);"></i>{{ t.edit|default:"Редагувати публікацію" }}
+        </h4>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label for="id_content" class="form-label">{{ t.post|default:"Текст публікації" }}</label>
+                {{ form.content }}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">{{ t.attach_photo }}</label>
+                <label for="id_image" class="btn-ghost btn w-100 justify-content-center" style="cursor:pointer;">
+                    <i class="bi bi-image me-1"></i> {{ t.attach_photo }}
+                </label>
+                {{ form.image }}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px solid var(--border);">
+                <a href="javascript:history.back()" class="btn-ghost btn">{{ t.back }}</a>
+                <button type="submit" class="btn-primary-app">
+                    <i class="bi bi-check-lg me-1"></i> {{ t.save }}
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+</div>
+{% endblock %}

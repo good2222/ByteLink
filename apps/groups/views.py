@@ -10,6 +10,7 @@ from apps.posts.models import Post
 from apps.posts.forms import PostForm, CommentForm
 
 
+# Представление списка сообществ: отображает каталог всех групп или групп пользователя
 class GroupListView(ListView):
     model = Group
     template_name = 'groups/group_list.html'
@@ -35,6 +36,7 @@ class GroupListView(ListView):
         return context
 
 
+# Представление создания группы: обрабатывает форму и назначает автора создателем
 class GroupCreateView(LoginRequiredMixin, CreateView):
     model = Group
     form_class = GroupForm
@@ -51,6 +53,7 @@ class GroupCreateView(LoginRequiredMixin, CreateView):
         return reverse_lazy('group_detail', kwargs={'pk': self.object.pk})
 
 
+# Представление страницы группы: отображает информацию о сообществе, участников и записи
 class GroupDetailView(DetailView):
     model = Group
     template_name = 'groups/group_detail.html'
@@ -98,6 +101,7 @@ class GroupDetailView(DetailView):
         return context
 
 
+# Представление вступления/выхода из группы: переключает участие пользователя в сообществе
 class GroupJoinToggleView(LoginRequiredMixin, View):
     def post(self, request, pk, *args, **kwargs):
         group = get_object_or_404(Group, pk=pk)
@@ -117,6 +121,7 @@ class GroupJoinToggleView(LoginRequiredMixin, View):
         return redirect('group_detail', pk=group.pk)
 
 
+# Представление редактирования группы: позволяет создателю обновить данные сообщества
 class GroupEditView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Group
     form_class = GroupForm
@@ -133,6 +138,7 @@ class GroupEditView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return reverse_lazy('group_detail', kwargs={'pk': self.object.pk})
 
 
+# Представление удаления группы: позволяет создателю удалить сообщество
 class GroupDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Group
     success_url = reverse_lazy('group_list')

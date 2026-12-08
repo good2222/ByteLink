@@ -106,9 +106,14 @@
                             <a href="{% url 'profile' username=post.author.username %}" class="post-author-name d-block">
                                 {{ post.author.first_name|default:post.author.username }} {{ post.author.last_name }}
                             </a>
-                            <span class="post-meta">@{{ post.author.username }} · {{ post.created_at|timesince }}</span>
                         </div>
                     </div>
+                    <div class="d-flex align-items-center">
+                    {% if post.author == user %}
+                    <a href="{% url 'post_edit' pk=post.pk %}" class="btn-action me-2" title="{{ t.edit }}">
+                        <i class="bi bi-pencil" style="color: var(--text-muted);"></i>
+                    </a>
+                    {% endif %}
                     {% if post.author == user or user.is_site_admin %}
                     <form action="{% url 'post_delete' pk=post.pk %}" method="post" style="display:inline"
                           onsubmit="return confirm('{{ t.delete_post }}?')">
@@ -118,6 +123,7 @@
                         </button>
                     </form>
                     {% endif %}
+                    </div>
                 </div>
 
                 <!-- Content -->

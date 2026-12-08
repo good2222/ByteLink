@@ -3,6 +3,7 @@ from django.utils.translation import get_language
 from .models import Post, Comment
 
 
+# Форма создания публикации: валидирует текст поста и прикрепляемое изображение
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
@@ -28,6 +29,7 @@ class PostForm(forms.ModelForm):
             self.fields['content'].widget.attrs['placeholder'] = 'Що у вас нового?'
 
 
+# Форма добавления комментария: валидирует текст комментария к публикации
 class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment

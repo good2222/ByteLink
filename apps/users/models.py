@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
-# кастомная модель пользователя вместо дефолтной django
+# Кастомная модель пользователя: расширяет стандартного юзера Django полями профиля и ролями
 class CustomUser(AbstractUser):
     ROLE_CHOICES = (
         ('user', 'Пользователь'),
@@ -108,6 +108,7 @@ class CustomUser(AbstractUser):
         return self.username
 
 
+# Модель заявки в друзья: хранит отправителя, получателя и статус запроса дружбы
 class FriendRequest(models.Model):
     STATUS_CHOICES = (
         ('pending',  'Ожидает'),

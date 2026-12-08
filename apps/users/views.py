@@ -14,6 +14,7 @@ from apps.posts.models import Post
 from apps.posts.forms import PostForm, CommentForm
 
 
+# Представление переключения языка: сохраняет выбранный язык в сессии и cookies
 class SetLanguageView(View):
     # переключаем язык через сессию и куку
     def get(self, request):
@@ -31,6 +32,7 @@ class SetLanguageView(View):
         return response
 
 
+# Представление регистрации: создает новый аккаунт и автоматически авторизует пользователя
 class RegisterView(CreateView):
     model = CustomUser
     form_class = CustomUserCreationForm
@@ -50,6 +52,7 @@ class RegisterView(CreateView):
         return super().dispatch(request, *args, **kwargs)
 
 
+# Представление главной страницы: отображает новостную ленту постов пользователя и его друзей
 class HomeView(LoginRequiredMixin, TemplateView):
     template_name = 'home.html'
 
@@ -93,6 +96,7 @@ class HomeView(LoginRequiredMixin, TemplateView):
         return context
 
 
+# Представление страницы профиля: отображает информацию о пользователе, его посты и статус дружбы
 class ProfileView(LoginRequiredMixin, DetailView):
     model = CustomUser
     template_name = 'users/profile.html'
@@ -149,6 +153,7 @@ class ProfileView(LoginRequiredMixin, DetailView):
         return context
 
 
+# Представление редактирования профиля: позволяет обновлять личные данные, био, аватар и обложку
 class ProfileEditView(LoginRequiredMixin, UpdateView):
     model = CustomUser
     form_class = UserProfileForm
@@ -162,6 +167,7 @@ class ProfileEditView(LoginRequiredMixin, UpdateView):
         return reverse_lazy('profile', kwargs={'username': self.request.user.username})
 
 
+# Представление поиска пользователей: выполняет поиск людей по имени, фамилии или никнейму
 class UserSearchView(LoginRequiredMixin, ListView):
     template_name = 'users/search.html'
     context_object_name = 'results'
@@ -189,6 +195,7 @@ class UserSearchView(LoginRequiredMixin, ListView):
         return context
 
 
+# Представление списка друзей: выводит список подтвержденных друзей указанного пользователя
 class FriendsListView(LoginRequiredMixin, View):
     def get(self, request, username=None):
         # если username не передан смотрим своих друзей
@@ -203,6 +210,7 @@ class FriendsListView(LoginRequiredMixin, View):
         })
 
 
+# Представление входящих заявок в друзья: отображает список ожидающих подтверждения запросов
 class FriendRequestsView(LoginRequiredMixin, View):
     def get(self, request):
         # только входящие заявки в статусе ожидания
@@ -214,6 +222,7 @@ class FriendRequestsView(LoginRequiredMixin, View):
         })
 
 
+# Представление отправки заявки в друзья: создает запрос на добавление в друзья
 class SendFriendRequestView(LoginRequiredMixin, View):
     def post(self, request, username):
         to_user = get_object_or_404(CustomUser, username=username)
@@ -248,6 +257,7 @@ class SendFriendRequestView(LoginRequiredMixin, View):
 
         return redirect('profile', username=username)
 
+# Представление принятия заявки в друзья: переводит запрос в статус принятого
 class AcceptFriendRequestView(LoginRequiredMixin, View):
     def post(self, request, pk):
         freq = get_object_or_404(FriendRequest, pk=pk, to_user=request.user, status='pending')
@@ -264,6 +274,7 @@ class AcceptFriendRequestView(LoginRequiredMixin, View):
         return redirect(request.META.get('HTTP_REFERER', 'friend_requests'))
 
 
+# Представление отклонения заявки в друзья: отклоняет входящий запрос на добавление в друзья
 class DeclineFriendRequestView(LoginRequiredMixin, View):
     def post(self, request, pk):
         freq = get_object_or_404(FriendRequest, pk=pk, to_user=request.user, status='pending')
@@ -273,6 +284,7 @@ class DeclineFriendRequestView(LoginRequiredMixin, View):
         return redirect(request.META.get('HTTP_REFERER', 'friend_requests'))
 
 
+# Представление удаления из друзей: расторгает дружбу между текущим и указанным пользователем
 class RemoveFriendView(LoginRequiredMixin, View):
     def post(self, request, username):
         other = get_object_or_404(CustomUser, username=username)
